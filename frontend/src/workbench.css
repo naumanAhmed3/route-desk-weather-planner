@@ -78,6 +78,22 @@
 .forecast-head strong { font-size: 15px; }
 .risk-legend { gap: 18px; font-size: 11px; }
 .map-error { background: #fff; box-shadow: 0 2px 10px #0002; }
+.map-empty {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(290px, 80%);
+  padding: 15px 18px;
+  border-radius: 9px;
+  background: #17373de8;
+  color: #fff;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 8px 25px #142f3538;
+}
 
 .comparison-section { margin-top: 31px; }
 .section-heading { margin-bottom: 14px; }

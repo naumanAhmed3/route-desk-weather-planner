@@ -492,7 +492,7 @@ export default function TripDesk() {
             className={`data-badge ${plan?.mode === "live" ? "data-live" : ""}`}
           >
             <span />
-            {plan?.mode === "live" ? "Live forecast" : "Sample conditions"}
+            {plan?.mode === "live" ? "Live forecast" : plan ? "Sample conditions" : "Ready to plan"}
           </span>
         </header>
 

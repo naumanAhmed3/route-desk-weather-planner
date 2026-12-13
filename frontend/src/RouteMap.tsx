@@ -212,7 +212,12 @@ export default function RouteMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !plan) return;
+    if (!map || !ready) return;
+    if (!plan) {
+      (map.getSource("routes") as GeoJSONSource).setData(emptyCollection);
+      (map.getSource("checkpoints") as GeoJSONSource).setData(emptyCollection);
+      return;
+    }
     const ordered = [...plan.routes].sort(
       (a, b) =>
         Number(a.id === selectedRouteId) - Number(b.id === selectedRouteId),
@@ -249,7 +254,11 @@ export default function RouteMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !plan) return;
+    if (!map || !ready) return;
+    if (!plan) {
+      (map.getSource("weather") as GeoJSONSource).setData(emptyCollection);
+      return;
+    }
     const frame = plan.heatmap.frames[heatHour];
     const features = (frame?.points ?? []).map(([lon, lat, score]) => ({
       type: "Feature" as const,
@@ -294,6 +303,7 @@ export default function RouteMap({
           Map tiles could not load. Route summaries are still available below.
         </div>
       ) : null}
+      {!plan ? <div className="map-empty">Your routes will appear here after you compare a trip.</div> : null}
     </div>
   );
 }
