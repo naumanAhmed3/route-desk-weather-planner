@@ -4,6 +4,12 @@ Weather-aware truck route comparison for the Spotter full-stack assessment. Ente
 
 The included Kansas City → Denver sample uses labeled synthetic weather so the scoring rules can be reviewed without network calls. **Live trip** uses public routing and forecast services and requires no API key or card.
 
+## Try it
+
+Open [the live app](https://route-desk-weather-web.vercel.app/). It opens on the sample trip, where the city fields are locked. Select **Live trip** to enter two US cities, then choose a departure time, load weight, and checkpoint spacing. Click **Compare routes**. Pick a route card to inspect an alternative; use the checkpoint menu or map dots for local weather, and move the forecast slider to view later conditions.
+
+Public providers can reject ambiguous places or unavailable truck routes. Use a city and state (for example, `New York, NY`) when a short place name does not resolve. The live API is at [route-desk-weather-api.vercel.app](https://route-desk-weather-api.vercel.app/api/status).
+
 ## Run locally
 
 Use Python 3.11+ and Node 20+.

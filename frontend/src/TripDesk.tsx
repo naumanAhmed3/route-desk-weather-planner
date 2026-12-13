@@ -317,26 +317,29 @@ export default function TripDesk() {
         </div>
 
         {liveEnabled ? (
-          <div
-            className="mode-switch"
-            role="group"
-            aria-label="Trip data source"
-          >
-            <button
-              type="button"
-              className={mode === "demo" ? "mode-active" : ""}
-              onClick={() => selectMode("demo")}
-            >
-              Sample trip
-            </button>
-            <button
-              type="button"
-              className={mode === "live" ? "mode-active" : ""}
-              onClick={() => selectMode("live")}
-            >
-              Live trip
-            </button>
-          </div>
+          <>
+            <div className="mode-switch" role="group" aria-label="Trip data source">
+              <button
+                type="button"
+                className={mode === "demo" ? "mode-active" : ""}
+                onClick={() => selectMode("demo")}
+              >
+                Sample trip
+              </button>
+              <button
+                type="button"
+                className={mode === "live" ? "mode-active" : ""}
+                onClick={() => selectMode("live")}
+              >
+                Live trip
+              </button>
+            </div>
+            {mode === "demo" ? (
+              <p className="mode-help">
+                Choose <strong>Live trip</strong> to enter your own US cities.
+              </p>
+            ) : null}
+          </>
         ) : (
           <div className="sample-note">
             <span className="sample-note-dot" />
