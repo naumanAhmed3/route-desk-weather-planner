@@ -35,6 +35,23 @@
 .sidebar .unit-label { color: #64777a; }
 .sidebar .MuiInputLabel-shrink { color: #d6e3df; background: #142f35; padding: 0 4px; }
 .sidebar .field-connector { border-color: #efb855; }
+.swap-locations {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  top: 35px;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #d7e2db;
+  border-radius: 50%;
+  background: #fff;
+  color: #23595a;
+  box-shadow: 0 1px 4px #142f352b;
+}
+.swap-locations:hover:not(:disabled) { background: #f7e4bd; }
+.swap-locations:disabled { opacity: .55; cursor: default; }
 .sidebar .MuiToggleButtonGroup-root { background: #fff; border-radius: 8px; }
 .sidebar .MuiToggleButton-root { color: #344f50; }
 .sidebar .MuiToggleButton-root.Mui-selected { background: #f9e7c4; color: #18373c; }

@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import {
   ArrowRight,
+  ArrowDownUp,
   Clock3,
   CloudSun,
   Droplets,
@@ -361,7 +362,19 @@ export default function TripDesk() {
               onChange={setOrigin}
               disabled={mode === "demo"}
             />
-            <span className="field-connector" aria-hidden="true" />
+            <button
+              type="button"
+              className="swap-locations"
+              aria-label="Swap origin and destination"
+              title="Swap origin and destination"
+              disabled={mode === "demo"}
+              onClick={() => {
+                setOrigin(destination);
+                setDestination(origin);
+              }}
+            >
+              <ArrowDownUp size={14} />
+            </button>
             <CitySearch
               label="Destination"
               value={destination}
