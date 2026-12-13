@@ -4,7 +4,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .route_shape import checkpoints_for_route
+from .route_shape import checkpoints_for_route, map_geometry
 from .hazards import assess_weather, choose_route, summarize_route
 
 
@@ -44,6 +44,12 @@ class RiskRulesTests(SimpleTestCase):
         ]
         self.assertEqual(choose_route(routes)[0], "safe")
 
+    def test_no_travel_routes_never_receive_a_recommendation(self):
+        routes = [{"id": "closed", "summary": {"no_travel": True}}]
+        chosen, reason = choose_route(routes)
+        self.assertIsNone(chosen)
+        self.assertIn("No Travel", reason)
+
     def test_interval_uses_more_hazardous_endpoint(self):
         points = [
             {"mile": 0, "risk": {"level": "low"}},
@@ -77,3 +83,23 @@ class TripApiTests(SimpleTestCase):
         self.assertEqual(points[0]["mile"], 0)
         self.assertEqual(points[-1]["mile"], 600)
         self.assertEqual(len(points), 25)
+
+    def test_map_geometry_keeps_endpoints_and_visible_turns(self):
+        path = [[-95.0 + step * 0.001, 39.0] for step in range(100)]
+        path += [[-94.901, 39.001], [-94.900, 39.002]]
+        reduced = map_geometry(path, tolerance_meters=80)
+        self.assertEqual(reduced[0], path[0])
+        self.assertEqual(reduced[-1], path[-1])
+        self.assertLess(len(reduced), len(path) // 4)
+
+    def test_plan_rejects_duplicate_locations_and_oversized_load(self):
+        client = APIClient()
+        payload = {
+            "origin": "Kansas City, MO", "destination": " kansas city, mo ",
+            "departure_at": (timezone.now() + timedelta(hours=2)).isoformat(),
+            "load_lbs": 28_000, "checkpoint_miles": 25, "mode": "live",
+        }
+        self.assertEqual(client.post("/api/plan", payload, format="json").status_code, 400)
+        payload["destination"] = "Denver, CO"
+        payload["load_lbs"] = 80_001
+        self.assertEqual(client.post("/api/plan", payload, format="json").status_code, 400)

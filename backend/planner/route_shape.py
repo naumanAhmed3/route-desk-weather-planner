@@ -37,7 +37,10 @@ def map_geometry(coordinates: list[list[float]], tolerance_meters: float = 90) -
         farthest_index, farthest_distance = -1, tolerance_squared
         for index in range(first + 1, last):
             x, y = projected[index]
-            along = max(0, min(1, ((x - start_x) * dx + (y - start_y) * dy) / length_squared)) if length_squared else 0
+            along = 0.0
+            if length_squared:
+                projection = ((x - start_x) * dx + (y - start_y) * dy) / length_squared
+                along = max(0.0, min(1.0, projection))
             error_x = x - (start_x + along * dx)
             error_y = y - (start_y + along * dy)
             distance_squared = error_x * error_x + error_y * error_y

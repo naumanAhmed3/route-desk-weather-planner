@@ -307,8 +307,7 @@ button {
   color: #58736b;
   font-size: 12px;
 }
-.map-error,
-.map-source-tag {
+.map-error {
   position: absolute;
   z-index: 4;
   bottom: 11px;

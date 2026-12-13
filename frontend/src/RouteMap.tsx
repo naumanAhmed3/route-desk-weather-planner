@@ -294,7 +294,6 @@ export default function RouteMap({
           Map tiles could not load. Route summaries are still available below.
         </div>
       ) : null}
-      <div className="map-source-tag">© OpenStreetMap contributors</div>
     </div>
   );
 }

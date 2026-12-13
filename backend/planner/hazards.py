@@ -89,8 +89,9 @@ def choose_route(routes: list[dict[str, Any]]) -> tuple[str | None, str]:
     best = min(candidates, key=lambda route: route["summary"]["_ranking"])
     summary = best["summary"]
     reason = (
-        f"Fewest severe miles ({summary['severe_miles']:g}), then high miles "
-        f"({summary['high_miles']:g}); estimated drive {summary['duration_minutes']} minutes."
+        f"This route has {summary['severe_miles']:g} severe miles and "
+        f"{summary['high_miles']:g} high-risk miles. The estimated drive is "
+        f"{summary['duration_minutes']} minutes."
     )
     return best["id"], reason
 
