@@ -9,7 +9,7 @@ from typing import Callable
 
 import httpx
 
-from .route_shape import checkpoints_for_route, map_geometry
+from .route_shape import checkpoints_for_route, map_geometry, risk_segments_for_route
 from .sources import ProviderError, forecast_for_point, geocode, truck_routes, weather_forecasts
 from .hazards import assess_weather, choose_route, summarize_route
 
@@ -80,6 +80,9 @@ def assemble_plan(
             "duration_minutes": summary["duration_minutes"],
             "arrival_at": checkpoints[-1]["eta"],
             "geometry": map_geometry(route["geometry"]), "checkpoints": checkpoints,
+            "risk_segments": risk_segments_for_route(
+                route["geometry"], checkpoints, route["distance_miles"]
+            ),
             "summary": summary,
         })
 

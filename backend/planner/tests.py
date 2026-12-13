@@ -87,6 +87,21 @@ class TripApiTests(SimpleTestCase):
         self.assertEqual(len(response.data["routes"]), 3)
         self.assertEqual(len(response.data["heatmap"]["frames"]), 49)
         self.assertTrue(response.data["recommended_route_id"])
+        for route in response.data["routes"]:
+            segments = route["risk_segments"]
+            self.assertEqual(len(segments), len(route["checkpoints"]) - 1)
+            self.assertEqual(segments[0]["geometry"][0], route["geometry"][0])
+            self.assertEqual(segments[-1]["geometry"][-1], route["geometry"][-1])
+            self.assertAlmostEqual(
+                sum(segment["end_mile"] - segment["start_mile"] for segment in segments),
+                route["distance_miles"], places=1,
+            )
+            for level, miles in route["summary"]["miles_by_risk"].items():
+                mapped = sum(segment["end_mile"] - segment["start_mile"]
+                             for segment in segments if segment["level"] == level)
+                self.assertAlmostEqual(mapped, miles, places=1)
+            for earlier, later in zip(segments, segments[1:]):
+                self.assertEqual(earlier["geometry"][-1], later["geometry"][0])
         payload["departure_at"] = (timezone.now() - timedelta(hours=2)).isoformat()
         self.assertEqual(client.post("/api/plan", payload, format="json").status_code, 400)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from datetime import datetime, timedelta
 from math import asin, cos, radians, sin, sqrt
 
@@ -91,3 +92,42 @@ def checkpoints_for_route(
             "eta": eta.isoformat(),
         })
     return points
+
+
+def risk_segments_for_route(
+    geometry: list[list[float]], checkpoints: list[dict], distance_miles: float,
+) -> list[dict]:
+    """Split the road line at the same mile marks used to score each interval."""
+    if len(geometry) < 2 or len(checkpoints) < 2:
+        return []
+
+    from .hazards import RISK_ORDER
+
+    cumulative = [0.0]
+    for start, end in zip(geometry, geometry[1:]):
+        cumulative.append(cumulative[-1] + haversine_meters(start, end))
+    full_length = cumulative[-1]
+    if full_length <= 0 or distance_miles <= 0:
+        return []
+
+    def point_at(position: float) -> list[float]:
+        index = min(len(cumulative) - 1, bisect_left(cumulative, position, lo=1))
+        span = cumulative[index] - cumulative[index - 1]
+        blend = (position - cumulative[index - 1]) / span if span else 0
+        a, b = geometry[index - 1], geometry[index]
+        return [a[0] + blend * (b[0] - a[0]), a[1] + blend * (b[1] - a[1])]
+
+    segments = []
+    for start, end in zip(checkpoints, checkpoints[1:]):
+        first = start["mile"] / distance_miles * full_length
+        last = end["mile"] / distance_miles * full_length
+        middle = geometry[bisect_right(cumulative, first):bisect_left(cumulative, last)]
+        line = [point_at(first), *middle, point_at(last)]
+        level = max((start["risk"]["level"], end["risk"]["level"]), key=RISK_ORDER.get)
+        segments.append({
+            "start_mile": start["mile"],
+            "end_mile": end["mile"],
+            "level": level,
+            "geometry": map_geometry(line),
+        })
+    return segments
