@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import Mock, patch
 
 from django.test import SimpleTestCase
 from django.utils import timezone
@@ -60,6 +61,20 @@ class RiskRulesTests(SimpleTestCase):
 
 
 class TripApiTests(SimpleTestCase):
+    def test_place_suggestions_only_show_distinct_us_towns(self):
+        response = Mock()
+        response.json.return_value = {"features": [
+            {"properties": {"name": "Austin", "state": "Texas", "countrycode": "US", "osm_value": "city"}},
+            {"properties": {"name": "Austin", "state": "Texas", "countrycode": "US", "osm_value": "city"}},
+            {"properties": {"name": "Austin", "state": "Ontario", "countrycode": "CA", "osm_value": "town"}},
+            {"properties": {"name": "Austin Airport", "state": "Texas", "countrycode": "US", "osm_value": "aerodrome"}},
+        ]}
+        with patch("planner.http.httpx.Client") as client:
+            client.return_value.__enter__.return_value.get.return_value = response
+            result = APIClient().get("/api/places?q=Aus")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.data["places"], ["Austin, Texas"])
+
     def test_sample_trip_response_and_invalid_departure(self):
         client = APIClient()
         payload = {

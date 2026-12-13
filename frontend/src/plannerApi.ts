@@ -35,3 +35,9 @@ export async function createPlan(
   });
   return readJson(response);
 }
+
+export async function suggestPlaces(query: string, signal?: AbortSignal): Promise<string[]> {
+  const response = await fetch(`${base}/api/places?q=${encodeURIComponent(query)}`, { signal });
+  const data = await readJson(response);
+  return Array.isArray(data.places) ? data.places : [];
+}

@@ -6,7 +6,7 @@ The included Kansas City → Denver sample uses labeled synthetic weather so the
 
 ## Try it
 
-Open [the live app](https://route-desk-weather-web.vercel.app/). It opens on the sample trip, where the city fields are locked. Select **Live trip** to enter two US cities, then choose a departure time, load weight, and checkpoint spacing. Click **Compare routes**. Pick a route card to inspect an alternative; use the checkpoint menu or map dots for local weather, and move the forecast slider to view later conditions.
+Open [the live app](https://route-desk-weather-web.vercel.app/). It opens on the sample trip, where the city fields are locked. Select **Live trip** to enter two US cities. Place suggestions appear as you type; choose a city and state to avoid ambiguity. Choose a departure time, load weight, and checkpoint spacing, then click **Compare routes**. Pick a route card to inspect an alternative; use the checkpoint menu or map dots for local weather, and move the forecast slider to view later conditions.
 
 Public providers can reject ambiguous places or unavailable truck routes. Use a city and state (for example, `New York, NY`) when a short place name does not resolve. The live API is at [route-desk-weather-api.vercel.app](https://route-desk-weather-api.vercel.app/api/status).
 
@@ -33,7 +33,7 @@ Open http://localhost:5173. Vite proxies `/api` to Django at `127.0.0.1:8000`. T
 
 ## How a plan is made
 
-1. Nominatim resolves US origin and destination text.
+1. Photon suggests US places while typing. Nominatim resolves the selected origin and destination when the trip is submitted.
 2. Valhalla calculates truck-accessible fastest, shortest, and highway-avoiding routes. Duplicate routes are dropped; some origin/destination pairs may therefore yield fewer than three options.
 3. Checkpoints are interpolated along each route every 10, 25, or 50 miles. Arrival time is estimated from the route's total travel duration.
 4. Open-Meteo hourly wind, rain, showers, and snowfall forecasts are fetched for checkpoint locations. Wind is interpolated between forecast hours. Hourly precipitation is associated with the corresponding hour.
@@ -41,7 +41,7 @@ Open http://localhost:5173. Vite proxies `/api` to Django at `127.0.0.1:8000`. T
 6. Routes with any No Travel checkpoint are excluded. Remaining routes are ranked by severe miles, high miles, average mile-weighted risk, then drive time.
 7. The same forecast samples are evaluated at each hour from departure through 48 hours for the corridor heatmap.
 
-The API is `GET /api/status` and `POST /api/plan`. Example request:
+The API is `GET /api/status`, `GET /api/places?q=...`, and `POST /api/plan`. Example request:
 
 ```json
 {
@@ -66,9 +66,9 @@ At 45–<55 mph wind, a load over 30,000 lb becomes No Travel. At 35–<45 mph, 
 
 ## Scope and safeguards
 
-The API validates input length, load, date, spacing, US location, and a 1,600-mile maximum route length. It has no accounts, user data store, or exposed provider credentials. Production requires a Django secret and explicit host/CORS settings. Provider errors return clear messages without internal stack traces.
+The API validates input length, load, date, spacing, US location, and a 1,600-mile maximum route length. City suggestions require three characters, pause while typing, and are cached briefly. It has no accounts, user data store, or exposed provider credentials. Production requires a Django secret and explicit host/CORS settings. Provider errors return clear messages without internal stack traces.
 
-This is an assessment app, not dispatch advice. It assumes constant progress along each route and has no stops, traffic prediction, road closures, or cargo-specific restrictions. The public Nominatim and FOSSGIS Valhalla instances are fair-use demo services without a production uptime guarantee. For real dispatch traffic, run dedicated instances or use an appropriate commercial provider. Open-Meteo's free API is for noncommercial use. Map tiles are from OpenStreetMap contributors.
+This is an assessment app, not dispatch advice. It assumes constant progress along each route and has no stops, traffic prediction, road closures, or cargo-specific restrictions. The public Photon, Nominatim, and FOSSGIS Valhalla instances are fair-use demo services without a production uptime guarantee. For real dispatch traffic, run dedicated instances or use an appropriate commercial provider. Open-Meteo's free API is for noncommercial use. Map tiles are from OpenStreetMap contributors.
 
 ## Deployment
 

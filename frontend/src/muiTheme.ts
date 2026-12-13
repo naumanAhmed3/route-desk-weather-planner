@@ -2,9 +2,9 @@ import { createTheme } from "@mui/material/styles";
 
 export const theme = createTheme({
   palette: {
-    primary: { main: "#0c6d65", dark: "#09544f", contrastText: "#ffffff" },
-    text: { primary: "#1c3032", secondary: "#637478" },
-    background: { default: "#f4f6f4", paper: "#ffffff" },
+    primary: { main: "#efb855", dark: "#d89b39", contrastText: "#142f35" },
+    text: { primary: "#20363a", secondary: "#607376" },
+    background: { default: "#f6f4ee", paper: "#ffffff" },
     error: { main: "#b83f45" },
   },
   shape: { borderRadius: 8 },

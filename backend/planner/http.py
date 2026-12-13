@@ -1,6 +1,9 @@
 import asyncio
 from datetime import timedelta
 
+import httpx
+from django.core.cache import cache
+
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view
@@ -8,6 +11,46 @@ from rest_framework.response import Response
 
 from .sources import ProviderError
 from .trip_builder import build_demo_plan, build_live_plan
+
+
+@api_view(["GET"])
+def places_view(request):
+    query = request.query_params.get("q", "").strip()
+    if len(query) < 3 or len(query) > 80:
+        return Response({"places": []})
+    cache_key = f"places:{query.casefold()}"
+    found = cache.get(cache_key)
+    if found is None:
+        try:
+            with httpx.Client(timeout=8, headers={"User-Agent": "RouteDeskAssessment/1.0 (https://github.com/naumanAhmed3/route-desk-weather-planner)"}) as client:
+                result = client.get("https://photon.komoot.io/api/", params={
+                    "q": query, "limit": 30, "lang": "en", "lat": 39, "lon": -98, "zoom": 4,
+                })
+                result.raise_for_status()
+                features = result.json().get("features", [])
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return Response({"places": [], "error": "Place suggestions are temporarily unavailable."}, status=status.HTTP_502_BAD_GATEWAY)
+        found = []
+        seen = set()
+        for feature in features:
+            details = feature.get("properties") or {}
+            if details.get("countrycode", "").upper() != "US":
+                continue
+            if details.get("osm_value") not in {"city", "town", "village", "hamlet", "municipality"}:
+                continue
+            name, state_name = details.get("name"), details.get("state")
+            if not name or not state_name:
+                continue
+            label = f"{name}, {state_name}"
+            if label.casefold() not in seen:
+                found.append(label)
+                seen.add(label.casefold())
+            if len(found) == 7:
+                break
+        cache.set(cache_key, found, 300)
+    response = Response({"places": found})
+    response["Cache-Control"] = "private, max-age=60"
+    return response
 
 
 class PlanInputSerializer(serializers.Serializer):

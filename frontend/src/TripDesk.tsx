@@ -29,6 +29,7 @@ import {
   Wind,
 } from "lucide-react";
 import { createPlan, getStatus } from "./plannerApi";
+import CitySearch from "./CitySearch";
 import type {
   Checkpoint,
   PlanRequest,
@@ -287,11 +288,16 @@ export default function TripDesk() {
   }
 
   function selectMode(nextMode: "live" | "demo") {
+    if (nextMode === mode) return;
     setMode(nextMode);
     setError(null);
+    setPlan(null);
+    setSelectedRouteId(null);
+    setSelectedCheckpoint(null);
     if (nextMode === "demo") {
       setOrigin("Kansas City, MO");
       setDestination("Denver, CO");
+      void submit("demo");
     }
   }
 
@@ -349,22 +355,18 @@ export default function TripDesk() {
 
         <form className="trip-form" onSubmit={handleSubmit}>
           <div className="field-pair">
-            <TextField
+            <CitySearch
               label="Origin"
               value={origin}
-              onChange={(event) => setOrigin(event.target.value)}
+              onChange={setOrigin}
               disabled={mode === "demo"}
-              required
-              inputProps={{ maxLength: 200 }}
             />
             <span className="field-connector" aria-hidden="true" />
-            <TextField
+            <CitySearch
               label="Destination"
               value={destination}
-              onChange={(event) => setDestination(event.target.value)}
+              onChange={setDestination}
               disabled={mode === "demo"}
-              required
-              inputProps={{ maxLength: 200 }}
             />
           </div>
           <div className="form-row">
@@ -387,6 +389,7 @@ export default function TripDesk() {
               value={loadLbs}
               onChange={(event) => setLoadLbs(Number(event.target.value))}
               required
+              InputLabelProps={{ shrink: true }}
               inputProps={{ min: 0, max: 80000, step: 1000 }}
               InputProps={{
                 endAdornment: <span className="unit-label">lb</span>,
@@ -579,7 +582,7 @@ export default function TripDesk() {
               <div className="empty-routes">
                 {loading
                   ? "Calculating sample routes…"
-                  : "No routes to show yet."}
+                  : "Enter your trip and compare routes to see options here."}
               </div>
             )}
           </div>
