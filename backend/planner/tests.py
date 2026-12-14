@@ -1,5 +1,8 @@
+import asyncio
 from datetime import timedelta
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
+
+import httpx
 
 from django.test import SimpleTestCase
 from django.utils import timezone
@@ -7,6 +10,7 @@ from rest_framework.test import APIClient
 
 from .route_shape import checkpoints_for_route, map_geometry
 from .hazards import assess_weather, choose_route, summarize_route
+from .sources import weather_forecasts
 
 
 class RiskRulesTests(SimpleTestCase):
@@ -61,6 +65,34 @@ class RiskRulesTests(SimpleTestCase):
 
 
 class TripApiTests(SimpleTestCase):
+    def test_forecast_retries_a_rate_limited_batch(self):
+        attempts = 0
+
+        def reply(_request):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                return httpx.Response(429, json={"reason": "Rate limited"})
+            return httpx.Response(200, json={
+                "hourly": {
+                    "time": [0], "wind_speed_10m": [12],
+                    "rain": [0], "showers": [0], "snowfall": [0],
+                },
+            })
+
+        async def fetch():
+            async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
+                point = {"lat": 39.1, "lon": -94.6}
+                return await weather_forecasts(
+                    client, [point], timezone.now(), timezone.now() + timedelta(hours=2),
+                )
+
+        with patch("planner.sources.asyncio.sleep", new_callable=AsyncMock) as pause:
+            result = asyncio.run(fetch())
+        self.assertEqual(attempts, 2)
+        pause.assert_awaited_once_with(2)
+        self.assertIn((39.1, -94.6), result)
+
     def test_place_suggestions_only_show_distinct_us_towns(self):
         response = Mock()
         response.json.return_value = {"features": [

@@ -17,13 +17,31 @@ class ProviderError(Exception):
     pass
 
 
-async def _json(client: httpx.AsyncClient, url: str, params: dict[str, Any]) -> Any:
-    try:
-        response = await client.get(url, params=params)
-        response.raise_for_status()
-        return response.json()
-    except (httpx.HTTPError, ValueError) as error:
-        raise ProviderError("A map or forecast provider is unavailable. Please try again.") from error
+async def _json(
+    client: httpx.AsyncClient, url: str, params: dict[str, Any],
+    retry_rate_limit: bool = False,
+) -> Any:
+    attempts = 3 if retry_rate_limit else 1
+    for attempt in range(attempts):
+        try:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            return response.json()
+        except httpx.HTTPStatusError as error:
+            if retry_rate_limit and error.response.status_code == 429:
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(2 ** (attempt + 1))
+                    continue
+                raise ProviderError(
+                    "The forecast provider is busy. Wait a moment and try again."
+                ) from error
+            raise ProviderError(
+                "A map or forecast provider is unavailable. Please try again."
+            ) from error
+        except (httpx.HTTPError, ValueError) as error:
+            raise ProviderError(
+                "A map or forecast provider is unavailable. Please try again."
+            ) from error
 
 
 async def geocode(client: httpx.AsyncClient, text: str) -> dict[str, Any]:
@@ -101,6 +119,8 @@ async def weather_forecasts(
     start_hour = start.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
     end_hour = end.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
 
+    limiter = asyncio.Semaphore(2)
+
     async def fetch_batch(batch: list[tuple[float, float]]) -> list[dict]:
         params = {
             "latitude": ",".join(str(lat) for lat, _ in batch),
@@ -111,7 +131,11 @@ async def weather_forecasts(
             "start_hour": start_hour.strftime("%Y-%m-%dT%H:%M"),
             "end_hour": end_hour.strftime("%Y-%m-%dT%H:%M"),
         }
-        result = await _json(client, "https://api.open-meteo.com/v1/forecast", params)
+        async with limiter:
+            result = await _json(
+                client, "https://api.open-meteo.com/v1/forecast", params,
+                retry_rate_limit=True,
+            )
         rows = result if isinstance(result, list) else [result]
         if len(rows) != len(batch):
             raise ProviderError("The weather provider returned incomplete locations.")
