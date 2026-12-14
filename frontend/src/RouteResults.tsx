@@ -307,7 +307,7 @@ export default function RouteResults({
           <section className="results-section checkpoint-section">
             <div className="result-section-head">
               <h2>Weather checkpoints</h2>
-              <span>Every {plan.checkpoint_miles} mi</span>
+              <span>Every {plan.checkpoint_miles} mi + risk checks</span>
             </div>
             <div className="checkpoint-feature">
               <div className="checkpoint-feature-top">
@@ -346,35 +346,42 @@ export default function RouteResults({
               </div>
             </div>
             <div className="checkpoint-list" aria-label="All route checkpoints">
-              {selected.checkpoints.map((checkpoint, index) => (
-                <button
-                  type="button"
-                  key={`${selected.id}-${index}`}
-                  className={
-                    selectedCheckpointIndex === index
-                      ? "checkpoint-row active"
-                      : "checkpoint-row"
-                  }
-                  onClick={() => onSelectCheckpoint(index)}
-                >
-                  <span
-                    className={`checkpoint-pin risk-${checkpoint.risk.level}`}
+              {selected.checkpoints.map((checkpoint, index) =>
+                checkpoint.display_kind === "analysis" ? null : (
+                  <button
+                    type="button"
+                    key={`${selected.id}-${index}`}
+                    className={
+                      selectedCheckpointIndex === index
+                        ? "checkpoint-row active"
+                        : "checkpoint-row"
+                    }
+                    onClick={() => onSelectCheckpoint(index)}
                   >
-                    <MapPin size={12} />
-                  </span>
-                  <span className="checkpoint-mile">
-                    Mile {checkpoint.mile.toLocaleString()}
-                  </span>
-                  <span className="checkpoint-time">
-                    {shortDateTime(checkpoint.eta)}
-                  </span>
-                  <span
-                    className={`checkpoint-risk risk-${checkpoint.risk.level}`}
-                  >
-                    {riskLabel[checkpoint.risk.level]}
-                  </span>
-                </button>
-              ))}
+                    <span
+                      className={`checkpoint-pin risk-${checkpoint.risk.level}`}
+                    >
+                      <MapPin size={12} />
+                    </span>
+                    <span className="checkpoint-mile">
+                      Mile {checkpoint.mile.toLocaleString()}
+                      {checkpoint.display_kind === "risk_alert" && (
+                        <small className="checkpoint-alert">
+                          Extra risk check
+                        </small>
+                      )}
+                    </span>
+                    <span className="checkpoint-time">
+                      {shortDateTime(checkpoint.eta)}
+                    </span>
+                    <span
+                      className={`checkpoint-risk risk-${checkpoint.risk.level}`}
+                    >
+                      {riskLabel[checkpoint.risk.level]}
+                    </span>
+                  </button>
+                ),
+              )}
             </div>
           </section>
         )}

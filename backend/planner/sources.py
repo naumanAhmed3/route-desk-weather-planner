@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from bisect import bisect_left
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
+from django.core.cache import cache
 
 from .route_shape import METERS_PER_MILE
 
@@ -118,6 +120,14 @@ async def weather_forecasts(
     coordinates = list(dict.fromkeys(_coordinate_key(point) for point in points))
     start_hour = start.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
     end_hour = end.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+    cache_input = json.dumps(
+        [coordinates, start_hour.isoformat(), end_hour.isoformat()],
+        separators=(",", ":"),
+    )
+    cache_key = "forecast:" + hashlib.sha256(cache_input.encode()).hexdigest()
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     limiter = asyncio.Semaphore(2)
 
@@ -152,6 +162,7 @@ async def weather_forecasts(
                 raise ProviderError("The weather provider returned incomplete forecast values.")
             snowfall_unit = (row.get("hourly_units") or {}).get("snowfall", "cm")
             forecasts[coordinate] = {"hourly": hourly, "snowfall_unit": snowfall_unit}
+    cache.set(cache_key, forecasts, 300)
     return forecasts
 
 

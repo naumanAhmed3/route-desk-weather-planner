@@ -11,6 +11,7 @@ from rest_framework.test import APIClient
 from .route_shape import checkpoints_for_route, map_geometry
 from .hazards import assess_weather, choose_route, summarize_route
 from .sources import weather_forecasts
+from .trip_builder import _mark_checkpoint_visibility, build_demo_plan
 
 
 class RiskRulesTests(SimpleTestCase):
@@ -65,6 +66,32 @@ class RiskRulesTests(SimpleTestCase):
 
 
 class TripApiTests(SimpleTestCase):
+    def test_checkpoint_spacing_does_not_change_scored_risk(self):
+        departure = timezone.now() + timedelta(hours=2)
+        plans = [build_demo_plan(departure, 30_001, spacing) for spacing in (10, 25, 50)]
+        reference = plans[0]
+        for plan in plans[1:]:
+            self.assertEqual(plan["recommended_route_id"], reference["recommended_route_id"])
+            self.assertEqual(plan["heatmap"], reference["heatmap"])
+            for actual, expected in zip(plan["routes"], reference["routes"]):
+                self.assertEqual(actual["summary"], expected["summary"])
+                self.assertEqual(actual["risk_segments"], expected["risk_segments"])
+        for spacing, plan in zip((10, 25, 50), plans):
+            regular = [
+                point["mile"] for point in plan["routes"][0]["checkpoints"]
+                if point["display_kind"] == "regular"
+            ]
+            self.assertEqual(regular[1], spacing)
+
+    def test_extra_risk_point_survives_between_regular_checkpoints(self):
+        points = [
+            {"mile": mile, "risk": {"score": 1 if mile == 25 else 0}}
+            for mile in (0, 10, 20, 25, 30, 50)
+        ]
+        _mark_checkpoint_visibility(points, {0, 10, 20, 30, 50})
+        self.assertEqual(points[3]["display_kind"], "risk_alert")
+        self.assertEqual(points[2]["display_kind"], "regular")
+
     def test_forecast_retries_a_rate_limited_batch(self):
         attempts = 0
 
@@ -83,9 +110,15 @@ class TripApiTests(SimpleTestCase):
         async def fetch():
             async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
                 point = {"lat": 39.1, "lon": -94.6}
-                return await weather_forecasts(
-                    client, [point], timezone.now(), timezone.now() + timedelta(hours=2),
+                start = timezone.now()
+                first = await weather_forecasts(
+                    client, [point], start, start + timedelta(hours=2),
                 )
+                cached = await weather_forecasts(
+                    client, [point], start, start + timedelta(hours=2),
+                )
+                self.assertEqual(first, cached)
+                return first
 
         with patch("planner.sources.asyncio.sleep", new_callable=AsyncMock) as pause:
             result = asyncio.run(fetch())

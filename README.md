@@ -6,7 +6,7 @@ The included Kansas City → Denver sample uses labeled synthetic weather so the
 
 ## Try it
 
-Open [the live app](https://route-desk-weather-web.vercel.app/). Enter two US cities in the **From** and **To** fields. Suggestions open as you type; choose a city and state to avoid ambiguity. Choose a departure time, load weight, and checkpoint spacing, then select **Compare routes**. The map and comparison panel show the recommended route and alternatives. Select a route or checkpoint to focus it on the map. Switch to **48h forecast** to inspect the corridor heatmap at a selected time. On a phone, expand the result sheet to compare routes and inspect every checkpoint. **Try a sample trip** loads Kansas City → Denver with clearly labeled simulated weather.
+Open [the live app](https://route-desk-weather-web.vercel.app/). Enter two US cities in the **From** and **To** fields. Suggestions open as you type; choose a city and state to avoid ambiguity. Choose a departure time, load weight, and checkpoint display spacing, then select **Compare routes**. The map and comparison panel show the recommended route and alternatives. Select a route or checkpoint to focus it on the map. Switch to **48h forecast** to inspect the corridor heatmap at a selected time. On a phone, expand the result sheet to compare routes and inspect regular and extra risk checkpoints. **Try a sample trip** loads Kansas City → Denver with clearly labeled simulated weather.
 
 Public providers can reject ambiguous places or unavailable truck routes. Use a city and state (for example, `New York, NY`) when a short place name does not resolve. The live API is at [route-desk-weather-api.vercel.app](https://route-desk-weather-api.vercel.app/api/status).
 
@@ -35,13 +35,13 @@ Open http://localhost:5173. Vite proxies `/api` to Django at `127.0.0.1:8000`. T
 
 1. Photon suggests US places while typing. Nominatim resolves the selected origin and destination when the trip is submitted.
 2. Valhalla calculates truck-accessible fastest, shortest, and highway-avoiding routes. Duplicate routes are dropped; some origin/destination pairs may therefore yield fewer than three options.
-3. Checkpoints are interpolated along each route every 10, 25, or 50 miles. Arrival time is estimated from the route's total travel duration.
-4. Open-Meteo hourly wind, rain, showers, and snowfall forecasts are fetched for checkpoint locations. Wind is interpolated between forecast hours. Hourly precipitation is associated with the corresponding hour.
-5. Each checkpoint receives the highest risk from wind, rain, or snow. An interval takes the higher risk of its two endpoints, and miles are tallied by risk level. The API also returns geometry for each scored interval, so the selected road line uses the same risk levels as the route summary. Load weight can raise wind risk.
+3. Risk is assessed on a fixed grid of 10-mile points plus the 25-mile offsets, regardless of the selected checkpoint spacing. The 10, 25, and 50-mile control changes which regular checkpoints are listed. An extra risk check appears when a regular interval would hide a higher-risk point. Arrival time is estimated from the route's total travel duration.
+4. Open-Meteo hourly wind, rain, showers, and snowfall forecasts are fetched for the fixed risk grid. Wind is interpolated between forecast hours. Hourly precipitation is associated with the corresponding hour.
+5. Each risk point receives the highest risk from wind, rain, or snow. An interval takes the higher risk of its two endpoints, and miles are tallied by risk level. The API also returns geometry for each scored interval, so the selected road line uses the same risk levels as the route summary. Load weight can raise wind risk.
 6. Routes with any No Travel checkpoint are excluded. Remaining routes are ranked by severe miles, high miles, average mile-weighted risk, then drive time.
-7. The same forecast samples are evaluated at each hour from departure through 48 hours for the corridor heatmap.
+7. The fixed 25-mile subset is evaluated at each hour from departure through 48 hours for the corridor heatmap.
 
-The API is `GET /api/status`, `GET /api/places?q=...`, and `POST /api/plan`. Each route in the plan response includes additive `risk_segments` entries with `start_mile`, `end_mile`, `level`, and `geometry`. Example request:
+The API is `GET /api/status`, `GET /api/places?q=...`, and `POST /api/plan`. Each route includes its fixed analysis checkpoints, marked `regular`, `risk_alert`, or `analysis` by `display_kind`, and `risk_segments` entries with `start_mile`, `end_mile`, `level`, and `geometry`. Example request:
 
 ```json
 {
@@ -66,7 +66,7 @@ At 45–<55 mph wind, a load over 30,000 lb becomes No Travel. At 35–<45 mph, 
 
 ## Scope and safeguards
 
-The API validates input length, load, date, spacing, US location, and a 1,600-mile maximum route length. City suggestions require three characters, pause while typing, and are cached briefly. The UI distinguishes route risk at checkpoint ETA from a corridor forecast at a fixed time, and provides a text list of every checkpoint alongside the map. It has no accounts, user data store, or exposed provider credentials. Production requires a Django secret and explicit host/CORS settings. Provider errors return clear messages without internal stack traces.
+The API validates input length, load, date, spacing, US location, and a 1,600-mile maximum route length. City suggestions require three characters, pause while typing, and are cached briefly. The UI distinguishes route risk at checkpoint ETA from a corridor forecast at a fixed time, and lists regular and extra risk checkpoints alongside the map. It has no accounts, user data store, or exposed provider credentials. Production requires a Django secret and explicit host/CORS settings. Provider errors return clear messages without internal stack traces.
 
 This is an assessment app, not dispatch advice. It assumes constant progress along each route and has no stops, traffic prediction, road closures, or cargo-specific restrictions. The public Photon, Nominatim, and FOSSGIS Valhalla instances are fair-use demo services without a production uptime guarantee. For real dispatch traffic, run dedicated instances or use an appropriate commercial provider. Open-Meteo's free API is for noncommercial use. The map uses OpenFreeMap vector tiles with OpenStreetMap attribution and requires no key.
 

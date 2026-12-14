@@ -354,19 +354,25 @@ export default function RouteMap({
     });
     (instance.getSource("checkpoints") as GeoJSONSource).setData({
       type: "FeatureCollection",
-      features: (selected?.checkpoints ?? []).map((point, index) => ({
-        type: "Feature" as const,
-        properties: {
-          index,
-          level: point.risk.level,
-          color: riskColor[point.risk.level],
-          active: index === selectedCheckpointIndex ? 1 : 0,
-        },
-        geometry: {
-          type: "Point" as const,
-          coordinates: [point.lon, point.lat],
-        },
-      })),
+      features: (selected?.checkpoints ?? []).flatMap((point, index) =>
+        point.display_kind === "analysis" && index !== selectedCheckpointIndex
+          ? []
+          : [
+              {
+                type: "Feature" as const,
+                properties: {
+                  index,
+                  level: point.risk.level,
+                  color: riskColor[point.risk.level],
+                  active: index === selectedCheckpointIndex ? 1 : 0,
+                },
+                geometry: {
+                  type: "Point" as const,
+                  coordinates: [point.lon, point.lat],
+                },
+              },
+            ],
+      ),
     });
     if (plan) {
       for (const [kind, place] of [

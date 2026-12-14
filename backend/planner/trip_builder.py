@@ -9,7 +9,10 @@ from typing import Callable
 
 import httpx
 
-from .route_shape import checkpoints_for_route, map_geometry, risk_segments_for_route
+from .route_shape import (
+    analysis_checkpoints_for_route, checkpoints_for_route, map_geometry,
+    risk_segments_for_route,
+)
 from .sources import ProviderError, forecast_for_point, geocode, truck_routes, weather_forecasts
 from .hazards import assess_weather, choose_route, summarize_route
 
@@ -61,6 +64,37 @@ def _demo_weather(route: dict, point: dict, moment: datetime, departure: datetim
     return {"wind_mph": round(wind, 1), "rain_in_hr": round(rain, 3), "snow_in_hr": round(snow, 3)}
 
 
+def _prepare_checkpoints(route: dict, departure: datetime, spacing_miles: int) -> None:
+    args = (route["geometry"], route["distance_miles"], route["duration_seconds"], departure)
+    route["checkpoints"] = analysis_checkpoints_for_route(*args)
+    route["regular_miles"] = {
+        point["mile"] for point in checkpoints_for_route(*args, spacing_miles)
+    }
+    route["heatmap_miles"] = {
+        point["mile"] for point in checkpoints_for_route(*args, 25)
+    }
+
+
+def _mark_checkpoint_visibility(checkpoints: list[dict], regular_miles: set[float]) -> None:
+    regular = []
+    for index, point in enumerate(checkpoints):
+        point["display_kind"] = "analysis"
+        if point["mile"] in regular_miles:
+            point["display_kind"] = "regular"
+            regular.append(index)
+
+    for first, last in zip(regular, regular[1:]):
+        between = range(first + 1, last)
+        if not between:
+            continue
+        peak = max(between, key=lambda index: checkpoints[index]["risk"]["score"])
+        endpoint_risk = max(
+            checkpoints[first]["risk"]["score"], checkpoints[last]["risk"]["score"]
+        )
+        if checkpoints[peak]["risk"]["score"] > endpoint_risk:
+            checkpoints[peak]["display_kind"] = "risk_alert"
+
+
 def assemble_plan(
     routes: list[dict], origin: dict, destination: dict,
     departure: datetime, load_lbs: int, spacing_miles: int,
@@ -73,6 +107,7 @@ def assemble_plan(
             weather = weather_for(route, point, datetime.fromisoformat(point["eta"]))
             point["weather"] = weather
             point["risk"] = assess_weather(weather, load_lbs)
+        _mark_checkpoint_visibility(checkpoints, route["regular_miles"])
         summary = summarize_route(checkpoints, route["duration_seconds"])
         planned.append({
             "id": route["id"], "name": route["name"],
@@ -97,6 +132,8 @@ def assemble_plan(
         points = []
         for route in routes:
             for checkpoint in route["checkpoints"]:
+                if checkpoint["mile"] not in route["heatmap_miles"]:
+                    continue
                 weather = weather_for(route, checkpoint, moment)
                 score = assess_weather(weather, load_lbs)["score"]
                 points.append([checkpoint["lon"], checkpoint["lat"], score])
@@ -126,9 +163,7 @@ def assemble_plan(
 def build_demo_plan(departure: datetime, load_lbs: int, spacing_miles: int) -> dict:
     routes = [dict(route) for route in DEMO_ROUTES]
     for route in routes:
-        route["checkpoints"] = checkpoints_for_route(
-            route["geometry"], route["distance_miles"], route["duration_seconds"], departure, spacing_miles,
-        )
+        _prepare_checkpoints(route, departure, spacing_miles)
 
     def weather_for(route: dict, point: dict, moment: datetime) -> dict[str, float]:
         return _demo_weather(route, point, moment, departure)
@@ -154,10 +189,7 @@ async def build_live_plan(
         if any(route["distance_miles"] > 1600 for route in routes):
             raise ProviderError("Trips over 1,600 miles are outside this planner's range.")
         for route in routes:
-            route["checkpoints"] = checkpoints_for_route(
-                route["geometry"], route["distance_miles"], route["duration_seconds"],
-                departure, spacing_miles,
-            )
+            _prepare_checkpoints(route, departure, spacing_miles)
         all_points = [point for route in routes for point in route["checkpoints"]]
         latest_arrival = max(datetime.fromisoformat(point["eta"]) for point in all_points)
         end = max(latest_arrival, departure + timedelta(hours=48))

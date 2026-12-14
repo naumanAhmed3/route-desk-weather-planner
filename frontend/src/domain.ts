@@ -18,6 +18,7 @@ export interface Checkpoint {
   lon: number;
   lat: number;
   eta: string;
+  display_kind: "regular" | "risk_alert" | "analysis";
   weather: Weather;
   risk: Risk;
 }

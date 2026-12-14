@@ -143,7 +143,7 @@ export default function TripForm({
 
         <fieldset className="spacing-field">
           <legend className="field-label">Weather checkpoints</legend>
-          <p>Check conditions every</p>
+          <p>Show regular checkpoints every</p>
           <div className="spacing-options">
             {([10, 25, 50] as const).map((miles) => (
               <label
@@ -161,6 +161,9 @@ export default function TripForm({
               </label>
             ))}
           </div>
+          <small className="spacing-note">
+            Route risk uses the same weather sample points at every setting.
+          </small>
         </fieldset>
 
         {error && (

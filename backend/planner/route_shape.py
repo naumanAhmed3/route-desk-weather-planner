@@ -94,6 +94,20 @@ def checkpoints_for_route(
     return points
 
 
+def analysis_checkpoints_for_route(
+    geometry: list[list[float]], distance_miles: float, duration_seconds: int,
+    departure: datetime,
+) -> list[dict]:
+    """Use one risk grid for every display spacing, including 25-mile offsets."""
+    points = {}
+    for spacing in (10, 25):
+        for point in checkpoints_for_route(
+            geometry, distance_miles, duration_seconds, departure, spacing,
+        ):
+            points[point["mile"]] = point
+    return [points[mile] for mile in sorted(points)]
+
+
 def risk_segments_for_route(
     geometry: list[list[float]], checkpoints: list[dict], distance_miles: float,
 ) -> list[dict]:
