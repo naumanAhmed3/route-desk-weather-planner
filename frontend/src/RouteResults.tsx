@@ -151,6 +151,7 @@ export default function RouteResults({
   const standout = selected ? highestRiskIndex(selected) : 0;
   const point = selected?.checkpoints[selectedCheckpointIndex ?? standout];
   const dragStart = useRef<number | null>(null);
+  const movedWithDrag = useRef(false);
 
   const moveSheet = (up: boolean) => {
     const levels: SheetLevel[] = ["compact", "half", "expanded"];
@@ -167,34 +168,41 @@ export default function RouteResults({
         className="sheet-grip-row"
         onPointerDown={(event) => {
           dragStart.current = event.clientY;
+          movedWithDrag.current = false;
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerUp={(event) => {
           if (dragStart.current !== null) {
             const distance = event.clientY - dragStart.current;
-            if (Math.abs(distance) > 35) moveSheet(distance < 0);
+            if (Math.abs(distance) > 35) {
+              movedWithDrag.current = true;
+              moveSheet(distance < 0);
+            }
           }
           dragStart.current = null;
         }}
         onPointerCancel={() => {
           dragStart.current = null;
+          movedWithDrag.current = false;
+        }}
+        onClick={() => {
+          if (movedWithDrag.current) {
+            movedWithDrag.current = false;
+            return;
+          }
+          moveSheet(sheetLevel !== "expanded");
         }}
       >
         <button
           type="button"
           className="sheet-grip"
-          onClick={() => moveSheet(sheetLevel !== "expanded")}
           aria-label={
             sheetLevel === "expanded"
               ? "Collapse route details"
               : "Expand route details"
           }
         />
-        <button
-          type="button"
-          className="sheet-expand-label"
-          onClick={() => moveSheet(sheetLevel !== "expanded")}
-        >
+        <button type="button" className="sheet-expand-label">
           {sheetLevel === "compact"
             ? "View routes"
             : sheetLevel === "half"
