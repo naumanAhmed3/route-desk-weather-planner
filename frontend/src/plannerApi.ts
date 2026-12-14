@@ -5,12 +5,21 @@ const base = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 async function readJson(response: Response) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message =
+    const detail =
       body.error ??
       body.detail ??
-      "The planner could not complete this request.";
+      Object.entries(body)
+        .flatMap(([field, messages]) => {
+          if (!Array.isArray(messages)) return [];
+          const title =
+            field === "non_field_errors" ? "Trip" : field.replaceAll("_", " ");
+          return messages.map((message) => `${title}: ${String(message)}`);
+        })
+        .join(" ");
     throw new Error(
-      typeof message === "string" ? message : JSON.stringify(message),
+      typeof detail === "string" && detail
+        ? detail
+        : "The planner could not complete this request. Please try again.",
     );
   }
   return body;
@@ -36,8 +45,14 @@ export async function createPlan(
   return readJson(response);
 }
 
-export async function suggestPlaces(query: string, signal?: AbortSignal): Promise<string[]> {
-  const response = await fetch(`${base}/api/places?q=${encodeURIComponent(query)}`, { signal });
+export async function suggestPlaces(
+  query: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const response = await fetch(
+    `${base}/api/places?q=${encodeURIComponent(query)}`,
+    { signal },
+  );
   const data = await readJson(response);
   return Array.isArray(data.places) ? data.places : [];
 }

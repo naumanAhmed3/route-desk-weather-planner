@@ -38,6 +38,12 @@ export interface RoutePlan {
   duration_minutes: number;
   arrival_at: string;
   geometry: [number, number][];
+  risk_segments: {
+    start_mile: number;
+    end_mile: number;
+    level: RiskLevel;
+    geometry: [number, number][];
+  }[];
   checkpoints: Checkpoint[];
   summary: RouteSummary;
   recommended: boolean;

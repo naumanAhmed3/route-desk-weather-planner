@@ -1,15 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ThemeProvider } from "@mui/material/styles";
-import TripDesk from "./TripDesk";
-import { theme } from "./muiTheme";
-import "./layout.css";
-import "./workbench.css";
+import App from "./App";
+import "./styles.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <ThemeProvider theme={theme}>
-      <TripDesk />
-    </ThemeProvider>
+    <App />
   </React.StrictMode>,
 );
