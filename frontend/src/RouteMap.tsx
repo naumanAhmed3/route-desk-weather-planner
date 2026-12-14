@@ -73,7 +73,7 @@ export default function RouteMap({
     );
     instance.on("error", (event) => {
       if (
-        !instance.isStyleLoaded() &&
+        !instance.getStyle()?.layers?.length &&
         event.error?.message?.match(/style|stylesheet/i)
       )
         setFailed(true);
