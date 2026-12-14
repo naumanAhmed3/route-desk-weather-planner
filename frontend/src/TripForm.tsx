@@ -1,11 +1,6 @@
-import {
-  ArrowDownUp,
-  ArrowRight,
-  Clock3,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { ArrowDownUp, ArrowRight, RotateCcw, Sparkles } from "lucide-react";
 import PlaceField from "./PlaceField";
+import DeparturePicker from "./DeparturePicker";
 
 export interface TripDraft {
   origin: string;
@@ -107,21 +102,10 @@ export default function TripForm({
           />
         </div>
 
-        <label className="form-field">
-          <span className="field-label">Departure date and time</span>
-          <span className="input-wrap">
-            <Clock3 size={18} aria-hidden="true" />
-            <input
-              type="datetime-local"
-              value={draft.departure}
-              onChange={(event) => edit({ departure: event.target.value })}
-              required
-            />
-          </span>
-          <small>
-            Local time · within the next 13 days of available forecasts
-          </small>
-        </label>
+        <DeparturePicker
+          value={draft.departure}
+          onChange={(departure) => edit({ departure })}
+        />
 
         <label className="form-field">
           <span className="field-label">Load weight</span>
