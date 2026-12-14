@@ -96,6 +96,12 @@ export default function App() {
       null,
     [plan, selectedRouteId],
   );
+  const highestMappedRisk = selectedRoute
+    ? ([...levels]
+        .reverse()
+        .find((level) => selectedRoute.summary.miles_by_risk[level] > 0) ??
+      "low")
+    : null;
 
   async function run(requestedMode = mode, requestedDraft = draft) {
     if (busy) return;
@@ -312,7 +318,8 @@ export default function App() {
                       </div>
                       <small>
                         Each stretch uses the higher risk at its two
-                        checkpoints. Stripes mean No Travel.
+                        checkpoints. Dashed lines are other routes; stripes mean
+                        No Travel.
                       </small>
                     </>
                   ) : (
@@ -335,10 +342,20 @@ export default function App() {
                 <div className="map-route-chip">
                   {selectedRoute.recommended && <small>BEST CHOICE</small>}
                   <strong>{selectedRoute.name}</strong>
-                  <span>
-                    {selectedRoute.summary.severe_miles} severe mi ·{" "}
-                    {selectedRoute.summary.high_miles} high mi
-                  </span>
+                  {highestMappedRisk && (
+                    <span className="map-risk-status">
+                      <i className={`risk-swatch risk-${highestMappedRisk}`} />
+                      {Math.round(
+                        selectedRoute.summary.miles_by_risk[highestMappedRisk],
+                      )}{" "}
+                      mi {riskLabel[highestMappedRisk].toLowerCase()} risk
+                    </span>
+                  )}
+                  {plan.routes.length > 1 && (
+                    <span className="map-route-hint">
+                      Select a dashed route to compare.
+                    </span>
+                  )}
                 </div>
               )}
             </>

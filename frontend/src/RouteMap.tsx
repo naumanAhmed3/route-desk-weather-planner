@@ -94,9 +94,10 @@ export default function RouteMap({
         source: "alternatives",
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": "#6f849c",
+          "line-color": "#536dab",
           "line-width": 4,
-          "line-opacity": 0.76,
+          "line-opacity": 0.82,
+          "line-dasharray": [2, 1.5],
         },
       });
       instance.addLayer({

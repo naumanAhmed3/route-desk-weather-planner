@@ -734,6 +734,20 @@ summary:focus-visible,
   color: #c7d3e3;
   font-size: 10px;
 }
+.map-route-chip .map-risk-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-weight: 800;
+}
+.map-route-chip .map-risk-status .risk-swatch {
+  border: 1px solid #ffffffaa;
+}
+.map-route-chip .map-route-hint {
+  color: #b9cbe0;
+  font-size: 9px;
+}
 .mobile-edit-trip {
   display: none;
 }
@@ -1367,7 +1381,7 @@ summary:focus-visible,
     align-items: center;
     gap: 5px;
     z-index: 6;
-    top: 122px;
+    top: 163px;
     left: 11px;
     padding: 8px 10px;
     border: 1px solid #ffffffd9;

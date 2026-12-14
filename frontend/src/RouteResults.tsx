@@ -48,6 +48,13 @@ function recommendationCopy(plan: PlanResponse) {
     (route) => route.id === plan.recommended_route_id,
   );
   if (!best) return plan.recommendation_reason;
+  const riskMiles = best.summary.miles_by_risk;
+  if (!riskMiles.moderate && !riskMiles.high && !riskMiles.severe) {
+    return `Forecast risk is low across all ${Math.round(best.distance_miles)} miles. Estimated drive ${duration(best.duration_minutes)}.`;
+  }
+  if (!riskMiles.high && !riskMiles.severe) {
+    return `${Math.round(riskMiles.moderate)} miles have moderate risk, with no high or severe stretches. Estimated drive ${duration(best.duration_minutes)}.`;
+  }
   return `Recommended for this departure: ${best.summary.severe_miles} severe miles and ${best.summary.high_miles} high-risk miles. Estimated drive ${duration(best.duration_minutes)}.`;
 }
 
@@ -61,6 +68,10 @@ function RouteCard({
   onSelect: () => void;
 }) {
   const riskMiles = route.summary.miles_by_risk;
+  const shownRisks = riskOrder
+    .filter((level) => riskMiles[level] > 0)
+    .reverse()
+    .slice(0, 2);
   return (
     <button
       type="button"
@@ -112,14 +123,12 @@ function RouteCard({
         ))}
       </span>
       <span className="route-option-foot">
-        <span>
-          <i className="risk-swatch risk-severe" />
-          {riskMiles.severe ?? 0} severe mi
-        </span>
-        <span>
-          <i className="risk-swatch risk-high" />
-          {riskMiles.high ?? 0} high mi
-        </span>
+        {shownRisks.map((level) => (
+          <span key={level}>
+            <i className={`risk-swatch risk-${level}`} />
+            {Math.round(riskMiles[level])} {riskLabel[level].toLowerCase()} mi
+          </span>
+        ))}
         <ArrowRight size={16} aria-hidden="true" />
       </span>
     </button>
