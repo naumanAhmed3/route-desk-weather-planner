@@ -86,7 +86,7 @@ export default function RouteMap({
         type: "line",
         source: "alternatives",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#fff", "line-width": 9, "line-opacity": 0.95 },
+        paint: { "line-color": "#fff", "line-width": 7, "line-opacity": 0.9 },
       });
       instance.addLayer({
         id: "alternate-lines",
@@ -94,10 +94,22 @@ export default function RouteMap({
         source: "alternatives",
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": "#536dab",
-          "line-width": 4,
-          "line-opacity": 0.82,
-          "line-dasharray": [2, 1.5],
+          "line-color": ["get", "color"],
+          "line-width": 3.5,
+          "line-opacity": 0.78,
+        },
+      });
+      instance.addLayer({
+        id: "alternate-blocked-stitch",
+        type: "line",
+        source: "alternatives",
+        filter: ["==", ["get", "level"], "no_travel"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#fff",
+          "line-width": 1,
+          "line-opacity": 0.8,
+          "line-dasharray": [1, 2],
         },
       });
       instance.addLayer({
@@ -318,11 +330,20 @@ export default function RouteMap({
       plan?.routes.filter((route) => route.id !== selectedRouteId) ?? [];
     (instance.getSource("alternatives") as GeoJSONSource).setData({
       type: "FeatureCollection",
-      features: others.map((route) => ({
-        type: "Feature" as const,
-        properties: { routeId: route.id },
-        geometry: { type: "LineString" as const, coordinates: route.geometry },
-      })),
+      features: others.flatMap((route) =>
+        route.risk_segments.map((segment) => ({
+          type: "Feature" as const,
+          properties: {
+            routeId: route.id,
+            level: segment.level,
+            color: riskColor[segment.level],
+          },
+          geometry: {
+            type: "LineString" as const,
+            coordinates: segment.geometry,
+          },
+        })),
+      ),
     });
     (instance.getSource("selected-line") as GeoJSONSource).setData(
       selected
@@ -400,6 +421,7 @@ export default function RouteMap({
     if (!instance || !ready) return;
     const forecast = view === "forecast";
     for (const id of [
+      "alternate-blocked-stitch",
       "risk-lines",
       "blocked-stitch",
       "checkpoint-points",
@@ -414,6 +436,16 @@ export default function RouteMap({
       "forecast-route",
       "visibility",
       forecast ? "visible" : "none",
+    );
+    instance.setPaintProperty(
+      "alternate-lines",
+      "line-color",
+      forecast ? "#6a7891" : ["get", "color"],
+    );
+    instance.setPaintProperty(
+      "alternate-lines",
+      "line-dasharray",
+      forecast ? [2, 1.5] : [1, 0],
     );
     instance.setLayoutProperty(
       "corridor-heat",

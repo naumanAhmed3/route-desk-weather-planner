@@ -318,8 +318,8 @@ export default function App() {
                       </div>
                       <small>
                         Each stretch uses the higher risk at its two
-                        checkpoints. Dashed lines are other routes; stripes mean
-                        No Travel.
+                        checkpoints. Thinner lines are other routes; stripes
+                        mean No Travel.
                       </small>
                     </>
                   ) : (
@@ -342,7 +342,7 @@ export default function App() {
                 <div className="map-route-chip">
                   {selectedRoute.recommended && <small>BEST CHOICE</small>}
                   <strong>{selectedRoute.name}</strong>
-                  {highestMappedRisk && (
+                  {view === "route" && highestMappedRisk && (
                     <span className="map-risk-status">
                       <i className={`risk-swatch risk-${highestMappedRisk}`} />
                       {Math.round(
@@ -353,7 +353,9 @@ export default function App() {
                   )}
                   {plan.routes.length > 1 && (
                     <span className="map-route-hint">
-                      Select a dashed route to compare.
+                      {view === "route"
+                        ? "Select a thinner line to compare."
+                        : "Select another route to compare."}
                     </span>
                   )}
                 </div>

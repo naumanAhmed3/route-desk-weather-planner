@@ -64,9 +64,11 @@ def _demo_weather(route: dict, point: dict, moment: datetime, departure: datetim
     return {"wind_mph": round(wind, 1), "rain_in_hr": round(rain, 3), "snow_in_hr": round(snow, 3)}
 
 
-def _prepare_checkpoints(route: dict, departure: datetime, spacing_miles: int) -> None:
+def _prepare_checkpoints(
+    route: dict, departure: datetime, spacing_miles: int, dense: bool = True,
+) -> None:
     args = (route["geometry"], route["distance_miles"], route["duration_seconds"], departure)
-    route["checkpoints"] = analysis_checkpoints_for_route(*args)
+    route["checkpoints"] = analysis_checkpoints_for_route(*args, dense=dense)
     route["regular_miles"] = {
         point["mile"] for point in checkpoints_for_route(*args, spacing_miles)
     }
@@ -98,7 +100,7 @@ def _mark_checkpoint_visibility(checkpoints: list[dict], regular_miles: set[floa
 def assemble_plan(
     routes: list[dict], origin: dict, destination: dict,
     departure: datetime, load_lbs: int, spacing_miles: int,
-    weather_for: WeatherGetter, mode: str,
+    weather_for: WeatherGetter, mode: str, sampling_notice: str | None = None,
 ) -> dict:
     planned = []
     for route in routes:
@@ -154,10 +156,18 @@ def assemble_plan(
         "notice": (
             "Sample trip and weather. Switch to Live trip for current forecasts."
             if mode == "demo" else
-            "The routing provider found fewer than three distinct truck routes for this trip."
-            if len(routes) < 3 else None
+            " ".join(filter(None, (
+                sampling_notice,
+                "The routing provider found fewer than three distinct truck routes for this trip."
+                if len(routes) < 3 else None,
+            ))) or None
         ),
     }
+
+
+def _use_five_mile_grid(routes: list[dict]) -> bool:
+    """Bound one trip's coordinate demand on the free forecast service."""
+    return sum(math.ceil(route["distance_miles"] / 5) + 1 for route in routes) <= 480
 
 
 def build_demo_plan(departure: datetime, load_lbs: int, spacing_miles: int) -> dict:
@@ -188,8 +198,9 @@ async def build_live_plan(
         routes = await truck_routes(client, origin, destination)
         if any(route["distance_miles"] > 1600 for route in routes):
             raise ProviderError("Trips over 1,600 miles are outside this planner's range.")
+        dense = _use_five_mile_grid(routes)
         for route in routes:
-            _prepare_checkpoints(route, departure, spacing_miles)
+            _prepare_checkpoints(route, departure, spacing_miles, dense=dense)
         all_points = [point for route in routes for point in route["checkpoints"]]
         latest_arrival = max(datetime.fromisoformat(point["eta"]) for point in all_points)
         end = max(latest_arrival, departure + timedelta(hours=48))
@@ -201,5 +212,9 @@ async def build_live_plan(
     return assemble_plan(
         routes, origin, destination, departure, load_lbs, spacing_miles,
         weather_for, "live",
+        None if dense else (
+            "This long trip uses 10-mile weather samples plus 25-mile offsets "
+            "to stay within the forecast service's request limits."
+        ),
     )
 

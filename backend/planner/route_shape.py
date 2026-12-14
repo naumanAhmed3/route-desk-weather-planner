@@ -96,9 +96,13 @@ def checkpoints_for_route(
 
 def analysis_checkpoints_for_route(
     geometry: list[list[float]], distance_miles: float, duration_seconds: int,
-    departure: datetime,
+    departure: datetime, dense: bool = True,
 ) -> list[dict]:
-    """Use one risk grid for every display spacing, including 25-mile offsets."""
+    """Keep risk scoring independent of the selected display spacing."""
+    if dense:
+        return checkpoints_for_route(
+            geometry, distance_miles, duration_seconds, departure, 5,
+        )
     points = {}
     for spacing in (10, 25):
         for point in checkpoints_for_route(

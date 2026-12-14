@@ -11,7 +11,11 @@ from rest_framework.test import APIClient
 from .route_shape import checkpoints_for_route, map_geometry
 from .hazards import assess_weather, choose_route, summarize_route
 from .sources import weather_forecasts
-from .trip_builder import _mark_checkpoint_visibility, build_demo_plan
+from .trip_builder import (
+    _mark_checkpoint_visibility, _prepare_checkpoints, _use_five_mile_grid,
+    assemble_plan,
+    build_demo_plan,
+)
 
 
 class RiskRulesTests(SimpleTestCase):
@@ -91,6 +95,53 @@ class TripApiTests(SimpleTestCase):
         _mark_checkpoint_visibility(points, {0, 10, 20, 30, 50})
         self.assertEqual(points[3]["display_kind"], "risk_alert")
         self.assertEqual(points[2]["display_kind"], "regular")
+
+    def test_five_mile_hazard_is_scored_at_every_display_spacing(self):
+        departure = timezone.now() + timedelta(hours=2)
+        results = []
+        for spacing in (10, 25, 50):
+            route = {
+                "id": "route-1", "name": "Test road", "distance_miles": 50,
+                "duration_seconds": 3600,
+                "geometry": [[-100, 40], [-99, 40]],
+            }
+            _prepare_checkpoints(route, departure, spacing)
+
+            def weather_for(_route, point, _moment):
+                return {
+                    "wind_mph": 55 if point["mile"] == 5 else 10,
+                    "rain_in_hr": 0, "snow_in_hr": 0,
+                }
+
+            plan = assemble_plan(
+                [route], {"label": "A", "lon": -100, "lat": 40},
+                {"label": "B", "lon": -99, "lat": 40}, departure,
+                28_000, spacing, weather_for, "demo",
+            )
+            scored = plan["routes"][0]
+            self.assertEqual(scored["checkpoints"][1]["mile"], 5)
+            self.assertEqual(scored["checkpoints"][1]["display_kind"], "risk_alert")
+            self.assertEqual(scored["summary"]["miles_by_risk"]["no_travel"], 10)
+            self.assertIsNone(plan["recommended_route_id"])
+            results.append((scored["summary"], scored["risk_segments"]))
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(results[1], results[2])
+
+    def test_long_trip_uses_a_smaller_provider_budget(self):
+        short_routes = [{"distance_miles": 600}] * 3
+        long_routes = [{"distance_miles": 900}] * 3
+        self.assertTrue(_use_five_mile_grid(short_routes))
+        self.assertFalse(_use_five_mile_grid(long_routes))
+
+        route = {
+            "geometry": [[-100, 40], [-99, 40]],
+            "distance_miles": 50, "duration_seconds": 3600,
+        }
+        _prepare_checkpoints(route, timezone.now(), 50, dense=False)
+        self.assertEqual(
+            [point["mile"] for point in route["checkpoints"]],
+            [0, 10, 20, 25, 30, 40, 50],
+        )
 
     def test_forecast_retries_a_rate_limited_batch(self):
         attempts = 0
